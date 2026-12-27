@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import ts from 'typescript';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 // Load the same dependency-free domain code as the app, without a second ruleset.
 const source = await readFile(new URL('../src/lib/booking/model.ts', import.meta.url), 'utf8');
@@ -18,6 +21,33 @@ const availableStay = Array.from({ length: 365 }, (_, offset) => ({ arrival: day
 assert.ok(availableStay);
 const booking = (id, status = 'pending', dates = stay) => ({ id, ...dates, status, messages: [], updatedAt: '' });
 const request = () => ({ ...stay, guests: 8, linenTowels: 3, email: 'Guest@Example.com', name: ' Guest Name ', phone: '+47 123 45 678', occasion: 'private', language: 'en', message: '', consent: true, bookingRulesAccepted: true, website: '', requestKey: 'a12a2c73-fd88-43ce-bd3a-d57333bd2e6e' });
+
+test('owner calendar marks reserved nights, but not available custom-price nights', async () => {
+  const source = await readFile(new URL('../src/components/booking/OwnerPriceCalendar.tsx', import.meta.url), 'utf8');
+  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+  const require = createRequire(import.meta.url);
+  const componentModule = { exports: {} };
+  const shared = { words: (_lang, _nb, en) => en, formatDay: day => day, money: amount => String(amount) };
+  new Function('require', 'module', 'exports', js)(name => name === '@/lib/booking/model' ? m : name === './shared' ? shared : require(name), componentModule, componentModule.exports);
+  const html = renderToStaticMarkup(React.createElement(componentModule.exports.OwnerPriceCalendar, {
+    today: '2027-02-01', lang: 'en', prices: { '2027-02-22': 15000, '2027-02-25': 15000 },
+    occupied: [{ arrival: '2027-02-25', departure: '2027-02-27' }], onSaved: async () => {},
+  }));
+  const button = day => html.match(new RegExp(`<button[^>]*data-date="2027-02-${day}"[^>]*>`))[0];
+  assert.doesNotMatch(button('22'), /class="[^"]*\b(?:custom|reserved|selected)\b/);
+  assert.match(button('25'), /class="[^"]*\breserved\b/);
+  assert.match(button('26'), /class="[^"]*\breserved\b/);
+  assert.doesNotMatch(button('27'), /class="[^"]*\breserved\b/);
+  const march = renderToStaticMarkup(React.createElement(componentModule.exports.OwnerPriceCalendar, {
+    today: '2027-03-01', lang: 'en',
+    prices: Object.fromEntries([25, 26, 27, 28, 29].map(day => [`2027-03-${day}`, 17000])),
+    occupied: [{ arrival: '2027-03-18', departure: '2027-03-20' }], onSaved: async () => {},
+  }));
+  for (const day of [25, 26, 27, 28, 29]) {
+    const markup = march.match(new RegExp(`<button[^>]*data-date="2027-03-${day}"[^>]*>`))[0];
+    assert.doesNotMatch(markup, /class="[^"]*\b(?:custom|reserved|selected)\b/);
+  }
+});
 
 test('owner password permits nine characters and keeps its upper bound', () => {
   assert.equal(m.validOwnerPassword('x'.repeat(8)), false);

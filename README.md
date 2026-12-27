@@ -87,6 +87,8 @@ enables horizontal scrolling only when requested. The main-floor and desktop vie
 After signing in, the owner can select one night or a range (both dates included)
 and save a nightly price for up to 24 guests, or restore the original prices.
 Changes are stored in booking storage and require no website edit or deployment.
+In the owner price calendar, gold with a red underline marks reserved nights;
+custom prices alone do not change the day colour. Selected nights are dark while editing.
 Guest totals use these prices plus the existing extra-person and extras charges;
 already submitted enquiries keep their quoted prices. Production use still needs
 the storage and account setup described below.

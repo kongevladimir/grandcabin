@@ -216,10 +216,10 @@
 .bk-price-days .bk-weekday { text-align: center; font-size: .72rem; color: var(--bk-muted); padding: 8px 0; }
 .bk-price-days button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 75px; border: 1px solid var(--bk-line); border-radius: 3px; color: var(--bk-ink); background: #fff; padding: 8px 2px; }
 .bk-price-days button small { font-size: .72rem; white-space: nowrap; }
-.bk-price-days button.custom { background: #eee2cb; border-color: #b89565; }
+.bk-price-days button.reserved { background: #eee2cb; border-color: #b89565; border-bottom: 4px solid #b67556; }
 .bk-price-days button:not(:disabled):hover { outline: 2px solid var(--bk-gold); outline-offset: -2px; }
 .bk-price-days button.selected { background: var(--bk-ink); color: #fff; border-color: var(--bk-ink); }
-.bk-price-days button.reserved { border-bottom: 4px solid #b67556; }
+.bk-price-days button.selected.reserved { border-bottom-color: #b67556; }
 .bk-price-days button:disabled { opacity: .35; }
 .bk-price-hint { font-size: .76rem; color: var(--bk-muted); line-height: 1.6; margin: 14px 0; }
 .bk-price-editor { background: #eeece5; padding: 24px; border: 1px solid var(--bk-line); }

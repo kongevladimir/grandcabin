@@ -57,10 +57,10 @@ export function OwnerPriceCalendar({ prices, occupied, today, lang, onSaved }: {
             const selected = validRange && day >= from && day <= through;
             const reserved = occupied.some(stay => day >= stay.arrival && day < stay.departure);
             const custom = Object.hasOwn(prices, day);
-            return <button type="button" key={day} data-date={day} disabled={busy || day < today || day > lastDay} aria-pressed={selected} aria-label={`${formatDay(day, lang)}, ${rate === null ? w("pris mangler", "price not set") : money(rate, lang)}${custom ? w(", egen pris", ", custom price") : ""}${reserved ? w(", reservert", ", reserved") : ""}`} className={`${custom ? "custom" : ""} ${selected ? "selected" : ""} ${reserved ? "reserved" : ""}`} onClick={() => select(day)}><span>{i + 1}</span><small>{rate === null ? "—" : new Intl.NumberFormat(lang === "nb" ? "nb-NO" : "en-GB").format(rate)}</small></button>;
+            return <button type="button" key={day} data-date={day} disabled={busy || day < today || day > lastDay} aria-pressed={selected} aria-label={`${formatDay(day, lang)}, ${rate === null ? w("pris mangler", "price not set") : money(rate, lang)}${custom ? w(", egen pris", ", custom price") : ""}${reserved ? w(", reservert", ", reserved") : ""}`} className={`${selected ? "selected" : ""} ${reserved ? "reserved" : ""}`} onClick={() => select(day)}><span>{i + 1}</span><small>{rate === null ? "—" : new Intl.NumberFormat(lang === "nb" ? "nb-NO" : "en-GB").format(rate)}</small></button>;
           })}
         </div>
-        <p className="bk-price-hint">{w("Pris i NOK per natt for inntil 24 gjester. Gullfarge = egen pris. Rød strek = reservert.", "NOK per night for up to 24 guests. Gold = custom price. Red line = reserved.")}</p>
+        <p className="bk-price-hint">{w("Pris i NOK per natt for inntil 24 gjester. Gullfarge og rød strek = reservert.", "NOK per night for up to 24 guests. Gold and red line = reserved.")}</p>
       </div>
       <form className="bk-price-editor" onSubmit={e => { e.preventDefault(); void save(); }}>
         <h3>{w("Endre nattpris", "Change nightly price")}</h3>
