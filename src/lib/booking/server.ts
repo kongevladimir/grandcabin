@@ -67,10 +67,10 @@ export async function rateLimit(request: NextRequest, scope: string, count: numb
   });
 }
 export const guestToken = (id: string) => signature(`guest-access:${id}`);
-export function publicBooking(booking: Booking) {
-  const { requestKey: _requestKey, ...safe } = booking;
+export function publicBooking(booking: Booking, owner = false) {
+  const { requestKey: _requestKey, ownerLinenTowels, internalNote, ...safe } = booking;
   void _requestKey;
-  return safe;
+  return owner ? { ...safe, ownerLinenTowels, internalNote } : safe;
 }
 export function notify(state: BookingState, bookingId: string, recipient: Notice["recipient"]) {
   if (!isLocalPreview() && recipient === "owner") state.notices.push({ id: randomUUID(), bookingId, recipient, attempts: 0, lastAttempt: 0 });

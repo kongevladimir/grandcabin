@@ -61,7 +61,9 @@ The selected website design is the multi-page mountain-retreat presentation:
 - `/booking` — calendar, combined linen and towels, price breakdown and direct enquiry.
 - `/booking/owner` — private price calendar, owner inbox, approval and date blocking.
   Upcoming recorded stays and confirmed bookings can be edited there, including
-  their name, dates, guest count and agreed total price.
+  their name, dates, guest count and agreed total price. The owner can record
+  the number of linen-and-towel sets and an internal note for a stay; these
+  details are private and do not recalculate the agreed price.
 - The owner's **Statistikk / Statistics** tab shows approximate browser sessions,
   page views, daily totals, popular pages and booking/phone/email/navigation clicks
   from 12 November 2026 or for the last 7, 30, 90 or 365 days. Existing statistics

@@ -11,9 +11,10 @@ export type Booking = Stay & {
   guests: number; linenTowels?: number; linen?: number; towels?: number; occasion: string;
   language: "nb" | "en"; status: BookingStatus; createdAt: string; updatedAt: string;
   messages: Message[]; bookingRulesVersion?: string; agreedTotal?: number;
+  ownerLinenTowels?: number | null; internalNote?: string;
   pricing?: BookingQuote | { dailyRate: number; rentalTotal: number; currency: "NOK" };
 };
-export type Block = Stay & { id: string; note: string; external?: true; guestName?: string; agreedPrice?: number; guestCount?: number };
+export type Block = Stay & { id: string; note: string; external?: true; guestName?: string; agreedPrice?: number; guestCount?: number; ownerLinenTowels?: number | null; internalNote?: string };
 export type Notice = { id: string; bookingId: string; recipient: "owner" | "guest"; attempts: number; lastAttempt: number };
 export type NightlyPrices = Record<string, number>;
 export type OwnerAuth = { passwordHash?: string; passwordSalt?: string; sessionVersion?: string; resetHash?: string; resetExpires?: number };
@@ -120,6 +121,19 @@ export function assertAvailable(state: BookingState, stay: Stay, exceptId?: stri
   const occupied = [...finnReservations, ...state.blocks, ...state.bookings.filter(b => b.status === "accepted" && b.id !== exceptId)];
   if (occupied.some(other => overlaps(stay, other))) throw new BookingError("unavailable", 409);
 }
+export function ownerStayDetails(value: Record<string, unknown>, guests: number) {
+  const result: { ownerLinenTowels?: number | null; internalNote?: string } = {};
+  if (value.ownerLinenTowels !== undefined) {
+    const count = value.ownerLinenTowels;
+    if (count !== null && (typeof count !== "number" || !Number.isInteger(count) || count < 0 || count > guests)) throw new BookingError("stayDetails");
+    result.ownerLinenTowels = count;
+  }
+  if (value.internalNote !== undefined) {
+    if (typeof value.internalNote !== "string" || value.internalNote.length > 2000) throw new BookingError("stayDetails");
+    result.internalNote = value.internalNote.trim();
+  }
+  return result;
+}
 export function updateOwnerStay(state: BookingState, update: Record<string, unknown>) {
   const id = typeof update.id === "string" ? update.id : "";
   const kind = update.kind;
@@ -129,6 +143,7 @@ export function updateOwnerStay(state: BookingState, update: Record<string, unkn
   const guests = update.guests;
   const price = update.price;
   if (!id || !name || name.length > 120 || typeof guests !== "number" || !Number.isInteger(guests) || guests < 1 || guests > 29 || typeof price !== "number" || !Number.isSafeInteger(price) || price < 0 || price > 10000000) throw new BookingError("stayDetails");
+  const details = ownerStayDetails(update, guests);
   const stay = { arrival, departure };
   validateStay(stay);
   const otherBlocks = state.blocks.filter(block => !(kind === "block" && block.id === id));
@@ -137,13 +152,13 @@ export function updateOwnerStay(state: BookingState, update: Record<string, unkn
   if (kind === "block") {
     const block = state.blocks.find(item => item.id === id && !item.external && item.guestName);
     if (!block || block.departure <= osloToday()) throw new BookingError("status", 409);
-    Object.assign(block, { ...stay, guestName: name, guestCount: guests, agreedPrice: price, note: `${name} · ${price} NOK` });
+    Object.assign(block, { ...stay, guestName: name, guestCount: guests, agreedPrice: price, note: `${name} · ${price} NOK`, ...details });
     return;
   }
   if (kind === "booking") {
     const booking = state.bookings.find(item => item.id === id && item.status === "accepted");
     if (!booking || booking.departure <= osloToday()) throw new BookingError("status", 409);
-    Object.assign(booking, { ...stay, name, guests, agreedTotal: price, updatedAt: new Date().toISOString() });
+    Object.assign(booking, { ...stay, name, guests, agreedTotal: price, updatedAt: new Date().toISOString(), ...details });
     return;
   }
   throw new BookingError("stayDetails");

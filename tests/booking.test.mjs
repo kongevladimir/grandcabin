@@ -149,6 +149,28 @@ test('owner can edit a future recorded stay without moving it over another reser
   assert.throws(() => m.updateOwnerStay(state, { id: 'owner-block', kind: 'block', ...other, name: 'Firma', guests: 20, price: 30000 }), /unavailable/);
   assert.equal(state.blocks[0].arrival, next.arrival);
 });
+
+test('owner stay details validate, persist and do not change guest pricing', () => {
+  assert.deepEqual(m.ownerStayDetails({ ownerLinenTowels: 4, internalNote: '  Late arrival\nKey in safe  ' }, 6), { ownerLinenTowels: 4, internalNote: 'Late arrival\nKey in safe' });
+  assert.deepEqual(m.ownerStayDetails({ ownerLinenTowels: null, internalNote: '' }, 6), { ownerLinenTowels: null, internalNote: '' });
+  for (const invalid of [-1, 7, 1.5, '4']) assert.throws(() => m.ownerStayDetails({ ownerLinenTowels: invalid }, 6), /stayDetails/);
+  assert.throws(() => m.ownerStayDetails({ internalNote: 'x'.repeat(2001) }, 6), /stayDetails/);
+  const state = m.emptyState();
+  state.blocks.push({ ...availableStay, id: 'manual', note: 'Guest', guestName: 'Guest', guestCount: 6, agreedPrice: 40000, ownerLinenTowels: 2, internalNote: 'Existing note' });
+  const details = { id: 'manual', kind: 'block', ...availableStay, name: 'Guest', guests: 6, price: 40000 };
+  m.updateOwnerStay(state, { ...details, ownerLinenTowels: 4, internalNote: 'Private details' });
+  assert.equal(state.blocks[0].ownerLinenTowels, 4);
+  assert.equal(state.blocks[0].internalNote, 'Private details');
+  m.updateOwnerStay(state, details);
+  assert.equal(state.blocks[0].internalNote, 'Private details', 'Older clients must not erase private details.');
+  const booked = { ...booking('booked', 'accepted', availableStay), name: 'Guest', guests: 6, linenTowels: 3, pricing: m.rentalQuote(availableStay, 3, 6) };
+  state.blocks = []; state.bookings.push(booked);
+  const previousQuote = structuredClone(booked.pricing);
+  m.updateOwnerStay(state, { ...details, id: 'booked', kind: 'booking', ownerLinenTowels: 4, internalNote: 'Owner only' });
+  assert.equal(booked.linenTowels, 3);
+  assert.equal(booked.ownerLinenTowels, 4);
+  assert.deepEqual(booked.pricing, previousQuote);
+});
 test('owner can update accepted future bookings and an agreed price while preserving overlap safety', () => {
   const state = m.emptyState();
   const dates = Array.from({ length: 365 }, (_, offset) => ({ arrival: day(100 + offset), departure: day(103 + offset) }))

@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
-import { BookingError, validOwnerPassword, assertAvailable, changeStatus, finnReservations, osloToday, rentalQuote, setNightlyPrices, unavailable, updateOwnerStay, validateRequest, validateStay, type Booking, type BookingStatus } from "@/lib/booking/model";
+import { BookingError, validOwnerPassword, assertAvailable, changeStatus, finnReservations, osloToday, ownerStayDetails, rentalQuote, setNightlyPrices, unavailable, updateOwnerStay, validateRequest, validateStay, type Booking, type BookingStatus } from "@/lib/booking/model";
 import { newPasswordAuth, ownerPasswordMatches, tokenHash } from "@/lib/booking/auth";
 import { configured, isLocalPreview, mutate, readState } from "@/lib/booking/store";
 import { body, cookieName, deliverNotices, equal, failure, guard, guestOrOwner, guestToken, notify, ownerOnly, ownerSession, publicBooking, rateLimit, reply, sendOwnerMail, session, withSession } from "@/lib/booking/server";
@@ -17,11 +17,12 @@ export async function GET(request: NextRequest) {
     if (view === "conversation") await guestOrOwner(request, id);
     if (!["availability", "owner", "conversation"].includes(view)) throw new BookingError("missing", 404);
     const { state } = await readState();
-    if (view === "owner") return reply({ bookings: state.bookings.map(publicBooking).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), blocks: [...finnReservations, ...state.blocks], pendingEmails: state.notices.filter(n => n.recipient === "owner").length, preview: isLocalPreview(), nightlyPrices: state.nightlyPrices ?? {}, today: osloToday() });
+    if (view === "owner") return reply({ bookings: state.bookings.map(booking => publicBooking(booking, true)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)), blocks: [...finnReservations, ...state.blocks], pendingEmails: state.notices.filter(n => n.recipient === "owner").length, preview: isLocalPreview(), nightlyPrices: state.nightlyPrices ?? {}, today: osloToday() });
     if (view === "conversation") {
       const booking = state.bookings.find(b => b.id === id);
       if (!booking) throw new BookingError("missing", 404);
-      return reply({ booking: publicBooking(booking), preview: isLocalPreview(), isOwner: await ownerSession(request), token: session(request, "guest") === id ? guestToken(id) : undefined });
+      const isOwner = await ownerSession(request);
+      return reply({ booking: publicBooking(booking, isOwner), preview: isLocalPreview(), isOwner, token: session(request, "guest") === id ? guestToken(id) : undefined });
     }
     return reply({ ready: true, preview: isLocalPreview(), unavailable: unavailable(state), today: osloToday(), nightlyPrices: state.nightlyPrices ?? {} });
   } catch (error) { return failure(error); }
@@ -150,7 +151,8 @@ export async function POST(request: NextRequest) {
       const agreedPrice = data.agreedPrice;
       const guestCount = data.guestCount;
       if (guestName !== undefined && (!guestName || guestName.length > 120 || typeof agreedPrice !== "number" || !Number.isInteger(agreedPrice) || agreedPrice < 0 || agreedPrice > 10000000 || typeof guestCount !== "number" || !Number.isInteger(guestCount) || guestCount < 1 || guestCount > 29)) throw new BookingError("details");
-      await mutate(state => { assertAvailable(state, stay); state.blocks.push({ ...stay, id: randomUUID(), note, ...(guestName ? { guestName, agreedPrice: agreedPrice as number, guestCount: guestCount as number } : {}) }); }); return reply({ ok: true });
+      const details = guestName ? ownerStayDetails(data, guestCount as number) : {};
+      await mutate(state => { assertAvailable(state, stay); state.blocks.push({ ...stay, id: randomUUID(), note, ...(guestName ? { guestName, agreedPrice: agreedPrice as number, guestCount: guestCount as number, ...details } : {}) }); }); return reply({ ok: true });
     }
     if (action === "unblock") { await mutate(state => { state.blocks = state.blocks.filter(b => b.id !== data.id); }); return reply({ ok: true }); }
     if (action === "delete") {
