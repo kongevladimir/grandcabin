@@ -8,7 +8,7 @@ extra-guest rule. The nights of 22–26
 February 2027 await the owner's winter holiday rate; enquiries covering them
 cannot be submitted until that rate is given. Rates are calculated between
 arrival and departure (checkout day is excluded), including mixed-rate stays.
-Final cleaning is mandatory at NOK 5,000 per stay. The optional combined bed
+Final cleaning is mandatory at NOK 6,000 per stay. The optional combined bed
 linen/towel package costs NOK 350 per person selected. The server saves the
 quoted nightly breakdown and full total with each enquiry and ignores any
 client-supplied price. Deposit amount and terms remain unspecified; the form only

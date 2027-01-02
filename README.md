@@ -29,7 +29,7 @@ menu presents the same links as a centred vertical list.
 Rent starts at NOK 15,000 per day for up to 24 guests. Each guest above 24
 adds NOK 750 per day, up to 29 guests. Easter 22–30 March 2027 starts at
 NOK 16,000 per day with the same extra-guest rule. Mandatory final cleaning is
-NOK 5,000 per stay, and the combined bed linen and towel package is NOK 350
+NOK 6,000 per stay, and the combined bed linen and towel package is NOK 350
 per person for up to 29 people. The selected stay shows a full price breakdown.
 The owner still needs to specify the winter holiday rate and deposit terms.
 

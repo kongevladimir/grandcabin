@@ -53,7 +53,8 @@ try {
   await expect(guestMessage, 401);
   const guest = await expect(undefined, 200, ownerCookie, `?view=conversation&id=${first.body.id}`);
   assert.equal(guest.body.booking.name, prefix);
-  assert.equal(guest.body.booking.pricing.total, 51050);
+  assert.equal(guest.body.booking.pricing.cleaningFee, 6000);
+  assert.equal(guest.body.booking.pricing.total, 52050);
   const race = await Promise.all(ids.map(id => api({ action: 'status', id, status: 'accepted' }, ownerCookie)));
   assert.deepEqual(race.map(r => r.status).sort(), [200, 409], 'Exactly one overlapping approval can succeed.');
   const acceptedId = ids[race.findIndex(r => r.status === 200)];
@@ -79,7 +80,7 @@ try {
   assert.equal(inbox.body.blocks.find(b => b.id === manualStay.id).internalNote, 'Updated private note');
   assert.equal(inbox.body.blocks.find(b => b.id === manualStay.id).ownerLinenTowels, 5);
   assert.ok(sessionSecret, 'Local preview session secret is missing.');
-  await expect({ action: 'update-stay', id: acceptedId, kind: 'booking', ...stay, name: prefix, guests: 6, price: 51050, ownerLinenTowels: 4, internalNote: 'Never show this to the guest' }, 200, ownerCookie);
+  await expect({ action: 'update-stay', id: acceptedId, kind: 'booking', ...stay, name: prefix, guests: 6, price: 52050, ownerLinenTowels: 4, internalNote: 'Never show this to the guest' }, 200, ownerCookie);
   const ownerConversation = await expect(undefined, 200, ownerCookie, `?view=conversation&id=${acceptedId}`);
   assert.equal(ownerConversation.body.booking.internalNote, 'Never show this to the guest');
   assert.equal(ownerConversation.body.booking.ownerLinenTowels, 4);
@@ -100,7 +101,7 @@ try {
   const largeBooking = await expect(undefined, 200, ownerCookie, `?view=conversation&id=${largeGroup.body.id}`);
   assert.equal(largeBooking.body.booking.pricing.rentalTotal, 37500);
   assert.equal(largeBooking.body.booking.pricing.linenTowelsTotal, 10150);
-  assert.equal(largeBooking.body.booking.pricing.total, 52650);
+  assert.equal(largeBooking.body.booking.pricing.total, 53650);
   const priceChange = { action: 'set-prices', from: stay.arrival, through: day(offset + 1), amount: 16500 };
   await expect(priceChange, 401);
   await expect(priceChange, 403, ownerCookie, '', { Origin: 'https://other.example' });
@@ -111,13 +112,13 @@ try {
   assert.equal(pricesAfterSave.body.nightlyPrices[day(offset + 1)], 16500);
   assert.equal(pricesAfterSave.body.nightlyPrices[day(offset + 2)], undefined);
   const afterRateChange = await expect(undefined, 200, ownerCookie, `?view=conversation&id=${largeGroup.body.id}`);
-  assert.equal(afterRateChange.body.booking.pricing.total, 52650, 'Saved quotes must never be repriced.');
+  assert.equal(afterRateChange.body.booking.pricing.total, 53650, 'Saved quotes must never be repriced.');
   const priceHeaders = { 'X-Forwarded-For': `198.51.100.${Math.floor(Math.random() * 250) + 1}` };
-  const pricedRequest = { ...request(), departure: day(offset + 2), expectedTotal: 39050 };
-  await expect({ ...pricedRequest, expectedTotal: 36050 }, 409, '', '', priceHeaders);
+  const pricedRequest = { ...request(), departure: day(offset + 2), expectedTotal: 40050 };
+  await expect({ ...pricedRequest, expectedTotal: 39050 }, 409, '', '', priceHeaders);
   const priced = await expect(pricedRequest, 201, '', '', priceHeaders); ids.push(priced.body.id);
   const pricedBooking = await expect(undefined, 200, ownerCookie, `?view=conversation&id=${priced.body.id}`);
-  assert.equal(pricedBooking.body.booking.pricing.total, 39050, 'Server must use the stored owner prices.');
+  assert.equal(pricedBooking.body.booking.pricing.total, 40050, 'Server must use the stored owner prices.');
   await expect({ ...priceChange, amount: null }, 200, ownerCookie); changedPrices = false;
   const restoredPrices = await expect();
   assert.equal(restoredPrices.body.nightlyPrices[stay.arrival], undefined);

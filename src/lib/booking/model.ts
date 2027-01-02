@@ -50,7 +50,7 @@ export const DAILY_RATE_NOK = 15000;
 export const EASTER_RATE_NOK = 16000;
 export const INCLUDED_GUESTS = 24;
 export const EXTRA_GUEST_RATE_NOK = 750;
-export const CLEANING_FEE_NOK = 5000;
+export const CLEANING_FEE_NOK = 6000;
 export const LINEN_TOWELS_RATE_NOK = 350;
 // The owner has given winter holiday dates but not its price yet. Never quote a guessed rate.
 export const WINTER_RATE_NOK: number | null = null;

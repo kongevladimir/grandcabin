@@ -198,10 +198,10 @@ test('request normalizes contact details and preserves chosen extras', () => {
 test('standard price includes mandatory cleaning and one combined package per selected person', () => {
   const quote = m.rentalQuote({ arrival: day(10), departure: day(12) }, 3);
   assert.deepEqual(quote.lines, [{ season: 'standard', days: 2, rate: 15000, subtotal: 30000 }]);
-  assert.equal(quote.cleaningFee, 5000);
+  assert.equal(quote.cleaningFee, 6000);
   assert.equal(quote.linenTowelsUnitPrice, 350);
   assert.equal(quote.linenTowelsTotal, 1050);
-  assert.equal(quote.total, 36050);
+  assert.equal(quote.total, 37050);
   assert.equal(m.rentalQuote({ arrival: '', departure: '' }).total, null);
 });
 test('guests above 24 add NOK 750 per person to every night', () => {
@@ -213,25 +213,25 @@ test('guests above 24 add NOK 750 per person to every night', () => {
   assert.equal(quote.guestSurchargePerNight, 3000);
   assert.equal(quote.lines[0].rate, 18000);
   assert.equal(quote.rentalTotal, 36000);
-  assert.equal(quote.total, 41000);
+  assert.equal(quote.total, 42000);
   const fullGroup = m.rentalQuote(twoNights, 29, 29);
   assert.equal(fullGroup.lines[0].rate, 18750);
   assert.equal(fullGroup.linenTowelsTotal, 10150);
-  assert.equal(fullGroup.total, 52650);
+  assert.equal(fullGroup.total, 53650);
 });
 test('Easter rate covers 22–30 March 2027, inclusive, without charging checkout day', () => {
   assert.deepEqual(m.rentalQuote({ arrival: '2027-03-22', departure: '2027-03-31' }).lines, [{ season: 'easter', days: 9, rate: 16000, subtotal: 144000 }]);
-  assert.equal(m.rentalQuote({ arrival: '2027-03-22', departure: '2027-03-31' }).total, 149000);
+  assert.equal(m.rentalQuote({ arrival: '2027-03-22', departure: '2027-03-31' }).total, 150000);
   assert.deepEqual(m.rentalQuote({ arrival: '2027-03-30', departure: '2027-03-31' }).lines, [{ season: 'easter', days: 1, rate: 16000, subtotal: 16000 }]);
   assert.deepEqual(m.rentalQuote({ arrival: '2027-03-31', departure: '2027-04-01' }).lines, [{ season: 'standard', days: 1, rate: 15000, subtotal: 15000 }]);
 });
 test('mixed-rate stay itemizes normal and Easter nights with one cleaning fee', () => {
   const quote = m.rentalQuote({ arrival: '2027-03-21', departure: '2027-03-24' }, 2);
   assert.deepEqual(quote.lines, [{ season: 'standard', days: 1, rate: 15000, subtotal: 15000 }, { season: 'easter', days: 2, rate: 16000, subtotal: 32000 }]);
-  assert.equal(quote.total, 52700);
+  assert.equal(quote.total, 53700);
   const largeGroup = m.rentalQuote({ arrival: '2027-03-21', departure: '2027-03-24' }, 0, 28);
   assert.deepEqual(largeGroup.lines, [{ season: 'standard', days: 1, rate: 18000, subtotal: 18000 }, { season: 'easter', days: 2, rate: 19000, subtotal: 38000 }]);
-  assert.equal(largeGroup.total, 61000);
+  assert.equal(largeGroup.total, 62000);
 });
 test('winter holiday dates are classified but cannot be quoted until the owner sets the rate', () => {
   assert.equal(m.priceSeason('2027-02-21'), 'standard');
@@ -269,7 +269,7 @@ test('custom rates group different prices correctly and add extra guests, linen 
     { season: 'custom', days: 1, rate: 17750, subtotal: 17750 },
     { season: 'custom', days: 1, rate: 18750, subtotal: 18750 },
   ]);
-  assert.equal(quote.total, 57950);
+  assert.equal(quote.total, 58950);
 });
 
 test('owner can set missing winter prices and override Easter; restoring removes only selected overrides', () => {
@@ -302,10 +302,15 @@ test('invalid admin price or range cannot change stored data', () => {
 
 test('editing rates leaves previously submitted and accepted quotes unchanged', () => {
   const state = m.emptyState();
-  state.bookings.push({ ...booking('quoted', 'pending', availableStay), pricing: m.rentalQuote(availableStay) });
+  const currentQuote = m.rentalQuote(availableStay);
+  assert.notEqual(currentQuote.total, null);
+  const oldQuote = { ...currentQuote, cleaningFee: 5000, total: currentQuote.total - 1000 };
+  state.bookings.push({ ...booking('quoted', 'pending', availableStay), pricing: oldQuote });
   const original = structuredClone(state.bookings[0].pricing);
   m.setNightlyPrices(state, availableStay.arrival, availableStay.departure, 22000);
   m.changeStatus(state, state.bookings[0], 'accepted');
   assert.deepEqual(state.bookings[0].pricing, original);
+  assert.equal(state.bookings[0].pricing.cleaningFee, 5000);
+  assert.equal(m.rentalQuote(availableStay).cleaningFee, 6000);
   assert.equal(m.rentalQuote(availableStay, 0, 2, state.nightlyPrices).rentalTotal, 110000);
 });
